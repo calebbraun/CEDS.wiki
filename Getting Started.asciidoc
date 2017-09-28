@@ -1,0 +1,102 @@
+= Getting Started with CEDS.
+
+CEDS is an open source framework that aims to be run on any major operating system. The following guide offers instructions for installing CEDS on your local machine.
+
+== Prerequisites
+
+=== R and R Packages
+It is recommended to use the latest version of R to run CEDS, however versions newer than R 3.2.0 should run without problems.
+
+CEDS also requires several additional R packages to be installed. Packages only need to be installed once (while connected to the internet) with the `install.packages()` function, however they must be explicitly loaded every time a new R session is started with the `require()` or `library()` functions.
+
+R scripts in the system will automatically load packages, but the necessary packages will need to be installed prior to running the system the first time. If a package is required but not installed, a warning message will appear.
+
+The following packages are loaded in section 0 of every script, when the global_settings.R script is sourced: `dplyr`, `ggplot2`, `gridExtra`, `magrittr`, `pbapply`, `plyr`, `readxl`, `reshape`, `stringr`, `tidyr`, `xlsx`, `XML`, and `zoo`.
+
+Additionally, the following packages are loaded in individual R scripts that call them: `FAOSTAT` and `XLConnect`.
+
+When installing/loading some of these packages, they will automatically load/install other required packages. However, ensuring that the packages listed above and below are installed, should be sufficient for the system to run.
+
+WARNING: The package `xlsx` requires Java to be installed and discoverable by R. See <<java, Troubleshooting with Java>> below.
+
+=== Proprietary Data
+In order to be able to run the CEDS system as a whole, it is necessary to acquire a copy of the data files `OECD_E_Stat.csv` and `NonOECD_E_Stat.csv` (and their metadata files) and place them in the __emissions-data-system/input/energy__ directory. They are required by the script `A1.2.IEA_downscale_ctry.R`, but are proprietary data and not allowed to be a versioned part of a public-domain system such as CEDS. More details about using IEA data can be found in  link:User_Guide#adding-or-updating-the-IEA-Energy-Statistics[the User Guide].
+
+=== Make
+While individual components of CEDS can be run individually just with R, the system as a whole should be executed using a Makefile system. To run CEDS with the Makefile, you will need to install `Make`.
+
+===== Installing Make on OS X
+
+To test if you have `Make` already installed, simply type `make` in the command line. If you do not have it, you will see the error:
+
+  bash: make: command not found.
+
+`Make` can easily be installed with Xcode, which can be downloaded for free from the Apple App Store.
+
+Whithin Xcode, you can install Command Line Tools by selecting `Xcode->Preferences->Downloads`, then clicking `Components` and `Install` on the command line tools line.
+
+TIP: Make can also be installed with the HomeBrew command `brew install make`.
+
+===== Installing Make on Windows
+
+There are a number of options for running a Makefile in Windows. The `make` functionality is not native to the Windows operating system, so it must be downloaded. Some options for installing Make are:
+
+* link:https://cygwin.com/install.html[Cygwin]
+** During the installation of Cygwin make sure to specify that you would like Make as well. On the Select Packages screen, under `All->Devel`, ensure that the Bin box is checked for the file labeled `make: the GNU version of the ‘make’ utility`. Src is not necessary.
+
+TIP: Installing Cygwin also gives the option to install other command line tools as well such as R commands like Rscript and R CMD BATCH, gcc functionalities, or command line text editors.
+
+* link:http://gnuwin32.sourceforge.net/packages/make.htm[GnuWin32]:
+** This option will provide the `make` command to the Windows command prompt
+* link:https://www.visualstudio.com/[VisualStudio]
+** This option will provide the `nmake` command to the Windows command prompt
+
+Once `Make` is installed, Makefiles can be run by opening the command prompt, pointing to the location of the Makefile, and entering `make` (or `nmake`).
+
+The commands `Rscript` or `R CMD BATCH` are necessary, as they are used in the Makefile. These commands can also be used in the command line independently to run specified individual scripts, if desired.
+
+== Running CEDS
+Use git to download CEDS to a local repository on your system. After making sure all prerequisites are properly installed, run the entire system by simply navigating to the CEDS folder and executing the `make all` command. The Makefile system will detect any changes made and re-build the outputs as necessary. If the system is up to date, it will do nothing.
+
+All modules are included in a Makefile in the emissions data system. Running the modules through the Makefile is advantageous because `make` will automatically run only what needs to be run to keep everything properly updated.
+
+CAUTION: Make sure you are in the root CEDS directory containing the `Makefile`. If you are not you will see the error: `No targets specified and no makefile found.  Stop.`
+
+To rerun the entire system use the `make clean-all` command, then the `make` command. This will remove all intermediate outputs and log files, forcing the Makefile system to build the system from the first output file again and running all integrated scripts. For more information on using the Makefile, see link:User_Guide#the-makefile[the User Guide].
+
+== Troubleshooting with Libraries
+
+At the present, the R code modules we are using require several packages to run properly: ex. `ggplot2`. If these packages are not already present in your R Library, the system should attempt to install them for you. However, due to system permissions, it is likely that you will be denied permission to install them into the default library.
+
+==== In Mac OS:
+
+As of 8.7.15 the automatic package installation is not working on macs. The solution right now is the manually install the packages used in the system using the install.packages() function. The list of packages used can be found near the top of the global_settings.R file in the parameters folder.
+
+==== In Windows:
+If this occurs, the system should offer you the option to create a `personal` or `user` library. Do so. You must simply choose a location for R to designate as your User library, and it will do the rest.
+Afterwards, run the R command `.libPaths()` to check that it properly added the new library to the system. It should print out the file path for the original library, under Program Files, and the new User library that you just added.
+
+If the new library does not show up, search for the file entitled `.Renviron` or just `Renviron`. Open it with your preferred text editor and scroll down to the entry for R_LIBS_USER, if there is one. If it exists, remove any comment operators (#) preceding it, and edit the designation to your new User library. If it does not exist, create it. Ex.
+
+  R_LIBS_USER=${R_LIBS_USER-'C:/Users/<user-name>/Documents/R/win-library/3.1'}
+
+This should ensure that R recognizes the user library, and will know to look there for packages and install them there if necessary.
+
+
+[[java]]
+== Troubleshooting with Java
+
+Some of the packages used in CEDS require the interface package `rJava`. If you experience errors when loading or installing rJava relating to `missing` or `unable to load` executables (.dll files), follow these steps to restore functionality:
+
+1. Ensure you have installed the most up-to-date versions of R, Java, and the rJava package, and that R and Java are matched to the bit level of your OS. (I.e. all are 32-bit if 32-bit Windows, or all 64-bit if 64-bit Windows.)
+  * *R*: Version displayed on GUI startup and in the full filename of the RGui or RStudio executable. To download the most recent version, visit: https://cran.r-project.org/
+  * *Java*: Version displayed in folder names within `Java` folder, usually located under C:\Program Files on Windows. To download the most recent version, visit: https://www.java.com/en/download/manual.jsp
+  * *rJava*: Run the command `install.packages(‘rJava’)`.
+
+2. Ensure that __jvm.dll__ and __rJava.dll__ are in the system `PATH` variable, and that `JAVA_HOME` is set correctly. On Windows:
+  * Open the menu for environment variables: `Start -> Control Panel -> System -> Advanced System Settings -> Advanced -> Environment Variables`
+  * Under `User Variables`, `JAVA_HOME` should point to the directory where your most recent version of Java is installed. (ex. __C:\Program Files\Java\jre1.8.0_51__)
+  * Under `System Variables`, `PATH` (or `Path`) should have multiple entries in it, separated by semicolons (;).
+	  ** Find __jvm.dll__ within the directory specified by `JAVA_HOME`. It will likely be within the subfolders __\bin\client__ or __\bin\server__. If there is no entry pointing to a __jvm.dll__ in `PATH` already, add this full filepath to it. If there is one, replace it. (ex. __C:\Program Files\Java\jre1.8.0_51\bin\server\jvm.dll__;)
+    ** Find __rJava.dll__ within the __rJava__ folder in the library where your R packages are installed. This will either be a user library that you chose the location for, or the system library under __C:\Program Files\R__. If there is no entry pointing to an __rJava.dll__ in `PATH` already, add this full filepath to it. If there is one, replace it. (ex. __C:\Users\Seib306\Documents\R\win-library\3.2\rJava\libs\x64\rJava.dll__)
+3. Restart your computer.
