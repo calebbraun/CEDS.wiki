@@ -20,7 +20,7 @@ When installing/loading some of these packages, they will automatically load/ins
 WARNING: The package `xlsx` requires Java to be installed and discoverable by R. See <<java, Troubleshooting with Java>> below.
 
 === Proprietary Data
-In order to be able to run the CEDS system as a whole, it is necessary to acquire a copy of the data files `OECD_E_Stat.csv` and `NonOECD_E_Stat.csv` (and their metadata files) and place them in the __emissions-data-system/input/energy__ directory. They are required by the script `A1.2.IEA_downscale_ctry.R`, but are proprietary data and not allowed to be a versioned part of a public-domain system such as CEDS. More details about using IEA data can be found in  link:User_Guide#adding-or-updating-the-IEA-Energy-Statistics[the User Guide].
+In order to be able to run the CEDS system as a whole, it is necessary to acquire a copy of the data files `OECD_E_Stat.csv` and `NonOECD_E_Stat.csv` (and their metadata files) and place them in the __emissions-data-system/input/energy__ directory. They are required by the script `A1.2.IEA_downscale_ctry.R`, but are proprietary data and not allowed to be a versioned part of a public-domain system such as CEDS. More details about using IEA data can be found in  link:User_Guide#energy-data[the User Guide].
 
 === Make
 While individual components of CEDS can be run individually just with R, the system as a whole should be executed using a Makefile system. To run CEDS with the Makefile, you will need to install `Make`.
