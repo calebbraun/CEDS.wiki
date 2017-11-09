@@ -911,3 +911,11 @@ The files in this folder are as followed:
 The CEDS code contains a "diagnostic" folder. This folder stores scripts used for
 processing graphics and figures for publication. It also contains comparison scripts
 that report how CEDS outputs compare to specific emissions inventories.
+
+
+== Troubleshooting Odd Results
+==== Results ordered differently
+CEDS should produce the same results when running on different machines or versions of R. It is possible, however, that the order of the results will differ when using an older version of R. Recent versions of R have changed the order that `base::merge` combines two data frames, which will produce final results in a different order, but with equal values.
+
+==== Packages masking objects
+When adding new scripts to CEDS, make sure to correctly scope functions from any packages you are using. For example, `plyr` and `dplyr` contain many functions with the same name but different functionality. You cannot count on CEDS to load packages in the order that you want and will get errors or wrong results if you make that assumption.
