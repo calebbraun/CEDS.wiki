@@ -11,18 +11,15 @@ CEDS also requires several additional R packages to be installed. Packages only 
 
 R scripts in the system will automatically load packages, but the necessary packages will need to be installed prior to running the system the first time. If a package is required but not installed, a warning message will appear.
 
-The following packages are loaded in the header file `global_settings.R`, which is sourced at the beginning of each script: `dplyr`, `ggplot2`, `gridExtra`, `magrittr`, `pbapply`, `plyr`, `readxl`, `reshape`,  `rJava`, `stringr`, `tidyr`, `xlsx`, `XML`, and `zoo`.
+The following packages are loaded in the header file `global_settings.R`, which is sourced at the beginning of each script: `dplyr`, `ggplot2`, `gridExtra`, `magrittr`, `plyr`, `readxl`, `reshape`, `stringr`, `tidyr`, `openxlsx`, `XML`, and `zoo`.
 
-Additionally, the following packages are loaded in individual R scripts that call them: `FAOSTAT` and `XLConnect`.
+Additionally, the package `FAOSTAT` is loaded in several individual R scripts for retrieving and processing data from link:http://www.fao.org/faostat/en/#home[FAOSTAT].
 
-WARNING: The package `xlsx` requires Java to be installed and discoverable by R. See <<java, Troubleshooting with Java>> below.
+When installing some of these packages, other required dependencies will be automatically installed as well. Ensuring that the packages listed above and below are installed, however, should be sufficient for the system to run. To quickly install all required packages, run the following lines in an R session:
 
-When installing some of these packages, they will automatically install other required packages. However, ensuring that the packages listed above and below are installed, should be sufficient for the system to run. To quickly install all required packages, run the following lines in an R session:
-
-  packages <- c("dplyr", "ggplot2", "gridExtra", "magrittr", "pbapply", "plyr", "readxl", "reshape", "stringr", "tidyr", "xlsx", "XML", "zoo")
+  packages <- c("dplyr", "ggplot2", "gridExtra", "magrittr", "plyr", "readxl", "reshape", "stringr", "tidyr", "openxlsx", "XML", "zoo")
   new.packages <- packages[!(packages %in% installed.packages()[,"Package"])]
   if(length(new.packages)) install.packages(new.packages)
-
 
 
 === Proprietary Data
@@ -62,7 +59,7 @@ Once `Make` is installed, Makefiles can be run by opening the command prompt, po
 The commands `Rscript` or `R CMD BATCH` are necessary, as they are used in the Makefile. These commands can also be used in the command line independently to run specified individual scripts, if desired.
 
 == Running CEDS
-Use git to download CEDS to a local repository on your system. After making sure all prerequisites are properly installed, run the entire system by simply navigating to the CEDS folder and executing the `make all` command. The Makefile system will detect any changes made and re-build the outputs as necessary. If the system is up to date, it will do nothing.
+Use link:https://git-scm.com/[git] to download CEDS to a local repository on your system. After making sure all prerequisites are properly installed, run the entire system by simply navigating to the CEDS folder and executing the `make all` command. The Makefile system will detect any changes made and re-build the outputs as necessary. If the system is up to date, it will do nothing.
 
 All modules are included in a Makefile in the emissions data system. Running the modules through the Makefile is advantageous because `make` will automatically run only what needs to be run to keep everything properly updated.
 
@@ -74,7 +71,7 @@ It is also possible to run individual scripts in CEDS without running the whole 
 
 == Troubleshooting with Libraries
 
-At the present, the R code modules we are using require several packages to run properly: ex. `ggplot2`. If these packages are not already present in your R Library, the system should attempt to install them for you. Depending on your system setup and permissions, these packages will either be installed into the default library or one local to your account. Errors with packages can usually be resolved by reinstalling them, making sure to get the latest version.
+At the present, the CEDS modules require several packages to run properly such as `dplyr` and `openxlsx`. If these packages are not already present in your R Library, the system should attempt to install them for you. Depending on your system setup and permissions, these packages will either be installed into the default library or one local to your account. Errors with packages can usually be resolved by reinstalling them, making sure to get the latest version.
 
 If CEDS gives you an error saying that it cannot find a package, you need to manually install the package with the `install.packages()` function. The full list of packages can be found in the Prerequisites section above.
 
@@ -89,40 +86,6 @@ This should ensure that R recognizes the user library, and will know to look the
 
 
 [[java]]
-== Troubleshooting with Java
+=== Troubleshooting with Java
 
-The `xlsx` package used in CEDS requires the interface package `rJava`. If you experience errors when loading or installing `rJava` relating to `missing` or `unable to load` executables (.dll files), follow these steps to restore functionality:
-
-==== 1. Install most recent versions
-Ensure you have installed the most up-to-date versions of R, Java, and the `rJava` package. Also make sure that R and Java are matched to the bit level of your OS. (I.e. all are 32-bit if 32-bit Windows, or all 64-bit if 64-bit Windows.)
-
-  * *R*: Check your version of R by typing `R.version.string` in an R session. Compare this to the most recent version, which can be download from https://cran.r-project.org/.
-  * *Java*: The current version displayed in folder names within __Java__ folder, usually located under C:\Program Files on Windows. You can also see your current version via the command line by typing `java -version`. Install the lastest Java JDK from here: http://www.oracle.com/technetwork/java/javase/downloads/index.html.
-  * *rJava*: Run the command `install.packages('rJava')`.
-
-==== 2. Ensure libraries are discoverable
-For `rJava` to function properly, it needs to be able to find the libraries __jvm.dll__ and __rJava.dll__ on Windows, or __libjvm.dylib__ on OSX. Adding them to the system `PATH` variable is different depending on your operating system.
-
-===== OSX
-Locate which directory has the file __libjvm.dylib__. It should be in the directory `/Library/Java/JavaVirtualMachines/jdk-9.0.1.jdk/Contents/Home/lib/server`. (For older versions of Java, check the folder `Home/jre/lib/server` instead of `Home/lib/server`.) To allow R to discover the library, link it to your `/usr/local/lib` directory:
-
-  ln -f -s $(/usr/libexec/java_home)/lib/server/libjvm.dylib /usr/local/lib
-
-If you have a version older than Java 9, the `lib` directory is in the `jre` directory.
-
-Restart R and try loading `xlsx` to test the fix.
-
-===== Windows
-To add the correct files to the system `PATH` variable, follow these steps:
-
-  * Open the menu for environment variables: `Start -> Control Panel -> System -> Advanced System Settings -> Advanced -> Environment Variables`
-  * Under `User Variables`, `JAVA_HOME` should point to the directory where your most recent version of Java is installed. (ex. __C:\Program Files\Java\jre1.8.0_51__)
-  * Under `System Variables`, `PATH` (or `Path`) should have multiple entries in it, separated by semicolons (;).
-	  ** Find __jvm.dll__ within the directory specified by `JAVA_HOME`. It will likely be within the subfolders __\bin\client__ or __\bin\server__. If there is no entry pointing to a __jvm.dll__ in `PATH` already, add this full filepath to it. If there is one, replace it. (ex. __C:\Program Files\Java\jre1.8.0_51\bin\server\jvm.dll__;)
-    ** Find __rJava.dll__ within the __rJava__ folder in the library where your R packages are installed. This will either be a user library that you chose the location for, or the system library under __C:\Program Files\R__. If there is no entry pointing to an __rJava.dll__ in `PATH` already, add this full filepath to it. If there is one, replace it. (ex. __C:\Users\Seib306\Documents\R\win-library\3.2\rJava\libs\x64\rJava.dll__)
-
-==== 3. Make sure JAVA_HOME is discoverable
-If you are running Windows, this should have been solved in step 2. On OSX, make sure your `PATH` variable has an entry for `JAVA_HOME` that points to `/usr/local/java_home`.
-
-==== 4. Restart your computer
-If you are still having trouble, restart your computer. If you are still having trouble after that, ask a friend.
+CEDS no longer relies on the `xlsx` package or any other that interfaces with Java. To resolve any Java related issues, download the latest version of CEDS.
