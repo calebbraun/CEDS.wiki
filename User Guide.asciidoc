@@ -119,14 +119,19 @@ Data must be mapped to non combustion sectors (designated by input/mappings/Mast
 - Note when using GREP to select input files, that one cannot grep for "OC", for example, as this will also capture "NMVOC". You must use an appropriate wildcard match that distinguishes between "NMVOC" and "OC", and "CO" vs "CO2".
 
 ==== R Issues
-- If you encounter an error where a package is reported to not be available even though you installed is already, try installing without specifying a lib argument (e.g., install.packages( 'package-name' ) ) so that the package is installed in the default location. (Note that GUI's such as RStudio might sometimes install a package in the wrong place.)
-- When continually running code from individual R scripts, using the function logStart() (called in the "initialize" function at the beginning of every script) without logStop() (called at the end of every script) will keep the log files open. An R session can only handle so many open log files before the following error occurs:
+- If you encounter an error where a package is reported to not be available even though you installed is already, try installing without specifying a lib argument (e.g., `install.packages( 'package-name' ) )` so that the package is installed in the default location. (Note that GUI's such as RStudio might sometimes install a package in the wrong place.)
+- When continually running code from individual R scripts, using the function `logStart()` (called in the `initialize` function at the beginning of every script) without `logStop()` (called at the end of every script) will keep the log files open. An R session can only handle so many open log files before the following error occurs:
 
-Error in sink(paste(logpath, fn, ".log", sep = ""), split = T) :
-  sink stack is full
+  Error in sink(paste(logpath, fn, ".log", sep = ""), split = T) :
+    sink stack is full
++
+To resolve, clear the global environment manually or by restarting the R session.
+- Similar to the error above, having too many files open can create the following error:
 
-To resolve, restart the R session.
-
+  Error in textConnection("rval", "w", local = TRUE) :
+    all connections are in use
++
+To resolve, enter the command `closeAllConnections()` into the console.
 
 == How to Include Supplemental Combustion Energy Activity in CEDS
 
@@ -135,10 +140,14 @@ of ways. This section outlines how to include supplemental combustion activity d
 in a run of CEDS.
 
 === Formatting the Data
-Each dataset will require the addition of three files: a mapping file (.xlsx),
-an instructions file (.xlsx), and the dataset itself (.csv). These files are tied
-together by naming convention; for example, if my dataset is `MYDATA.csv`, my other
-two files *must* be titled `MYDATA-instructions.xlsx` and `MYDATA-mapping.xlsx`.
+Every supplemental dataset requires the addition of three files:
+
+1. a mapping file (.xlsx)
+2. an instructions file (.csv)
+3. the dataset itself (.csv)
+
+These files are tied together by naming convention; for example, if the dataset
+is `MYDATA.csv`, my other two files *must* be titled `MYDATA-instructions.csv` and `MYDATA-mapping.xlsx`.
 
 These three files must be saved to the folder `input/extension/user-defined-energy`.
 If the files are formatted correctly, they need only be placed in this folder,
@@ -149,32 +158,33 @@ Below is a detailed guide to creating and formatting these files.
 ==== The Data File: [filename].csv
 
 The data file is expected in wide form.
-Column headers will give information on country, sector, and fuel
+Column headers should give information on country, sector, and fuel
 depending on the level of specificity. The activity data itself should have year or
-https://github.com/JGCRI/CEDS/wiki/Style-Guide#quirks[Xyear] headers
-(e.g. "1950", "1951" OR "X1950", "X1951").
+Xyear headers (e.g. `1950`, `1951` or `X1950`, `X1951`). At least one country,
+fuel, and year are required.
 
 This format of data can be found across the CEDS system for reference.
 
 ==== The Mapping File: [filename]-mapping.xlsx
 
 Since CEDS operates under the principle of preserving raw input data when possible,
-your input dataset will likely not be neatly named to CEDS sectors and fuels. The
+the input dataset does not need to be neatly named to CEDS sectors and fuels. The
 purpose of the mapping file is so the system can identify how input data corresponds
 to CEDS data.
 
 There should be one sheet in this Excel file for each ID column in the input
 data, and the sheet names must be the name of the resulting CEDS column. If a
 data ID column is already in CEDS form, no mapping sheet is needed.
-There are four possible sheet names:
+There are five possible sheet names:
 
 * CEDS_sector
 * CEDS_fuel
 * agg_sector
 * agg_fuel
+* iso
 
-Any mapping file may include any or all of these, as needed.
-Other sheets will not be identified.
+Any mapping file may include any or all of these, as needed. Other sheets will
+not be identified.
 
 Each sheet should contain two columns, one headed by the name of the column
 (same as the sheet name) and the other bearing the header corresponding to the
@@ -184,55 +194,52 @@ The following is an example of what a mapping sheet titled "CEDS_sector" might l
 
 [width="15%"]
 |=======
-|SEC |CEDS_sector
-|A |1A1a_Electricity-public
-|B |1A1a_Electricity-autoproducer
-|C |1A1a_Heat-production
+|my_sector_name |CEDS_sector
+|public_electric|1A1a_Electricity-public
+|auto_electric  |1A1a_Electricity-autoproducer
+|heat_production|1A1a_Heat-production
 |=======
 
-The raw data corresponding to this example has a column named SEC containing the values A, B, and C,
-which correspond to the three CEDS_sectors shown.
+The raw data corresponding to this example could look something like this:
+[width="25%"]
+|=======
+|iso|my_sector_name |agg_fuel|X1970|...
+|usa|public_electric|oil     |16.21|...
+|usa|auto_electric  |oil     |105.5|...
+|usa|heat_production|oil     |124.8|...
+|=======
 
-==== The Instructions File: [filename]-instructions.xlsx
 
-The instructions file has two sheets: "Use_instructions" and "Interp_instructions".
+==== The Instructions File: [filename]-instructions.csv
 
-*Use_instructions* is the the sheet wherein you will define all of the
-options of data processing (see Section 2). Even more importantly, this sheet
-will define every piece of data that will be brought into the system from your
-dataset. The Use_instructions sheets in the user-defined-energy folder are
-the only place that the system gets told to even look for data; without this sheet
-your data will not be included.
-This sheet will have a row for each combination of data in the corresponding .csv
-to be processed.
+The instructions file is the place to define any parameters for how specifically
+to process the input dataset. This file is used to determine both which data to
+bring into the system from your dataset, and how it should be integrated into the default data.
 
-Here is an example Use_instructions sheet:
+The instructions file should have a row for each combination of data in the
+corresponding data file:
 
 |=======
-|iso|CEDS_fuel	|CEDS_sector|start_year|end_year|	Options...
-|deu|coal_coke|1A1a_Electricity-public	|1931	|1934 |...
-|deu|hard_coal|1A1a_Electricity-public	|1932	|1936 |...
-|deu|brown_coal|1A1a_Electricity-public	|1931	|1936 |...
-|deu|coal_coke|1A1a_Electricity-autoproducer|	1931| 1936| ...
+|iso|CEDS_fuel	|CEDS_sector                   |start_year|end_year|options...
+|deu|coal_coke  |1A1a_Electricity-public	     |1931	    |1934    |...
+|deu|hard_coal  |1A1a_Electricity-public	     |1932	    |1936    |...
+|deu|brown_coal |1A1a_Electricity-public	     |1931	    |1936    |...
+|deu|coal_coke  |1A1a_Electricity-autoproducer |1931      |1936    |...
 |=======
 
 This example shows all of the necessary columns for reading in data with CEDS_fuel
-and CEDS_sector specificity. Other options can be included, or left out. To see
-options and their defaults, proceed to Section 2.
+and CEDS_sector specificity. CEDS provides several options (listed in Section 3.2
+below) for specifying how to integrate the supplemental data into the default data.
 
-An important note: these instructions must be in CEDS ID form because they specify
+TIP: These instructions must be in CEDS ID form because they specify
 how the system will use the data once mapped--they correspond directly to components
-of the CEDS activity data frame.
-
-*Interp_instructions* is the sheet containing processing information. This
-sheet is necessary for defining the expected range of years of data, as well as the
-method of interpolation (linear by default).
+of the CEDS activity data.
 
 === Use Instructions Options
 
 There are several use instructions that can be specified by the user.
 If a given option is not included, it will be set to the default. These options
-can be set for each row of the Use_instructions file for a dataset by including a column
+can be set for each row of the instructions file for a dataset by including a column
 with the option as the header (case-sensitive).
 
 - `priority` is a tool for manually specifying the order in which datasets are
@@ -240,16 +247,15 @@ included in the system (see Default Order in Notes). Priority is given as intege
 data with priority 1 will be dominant over priority 2, which will be dominant
 over data with no priority specified. Defaults to `NA`.
 
-- `override_normalization` takes boolean (`T` or `F`) arguments. If `TRUE`,
-the data's aggregate group will not be normalized during incorporation into the activity dataframe. Defaults to `FALSE`.
+- `override_normalization` takes a boolean argument. If `TRUE`, the data's
+aggregate group will not be normalized during incorporation into the activity dataframe. Defaults to `FALSE`.
 
-- `use_as_trend` takes boolean arguments. If `TRUE`, the data will be used as
+- `use_as_trend` takes a boolean argument. If `TRUE`, the data will be used as
 a trend rather than as raw data; values will be scaled to CEDS values for a given
-`match_year`. Defaults to false.
+`match_year`. Defaults to `FALSE`.
 
-- `match_year` is required for `use_as_trend`. Takes an integer year argument.
-No default. Marking `use_as_trend` as `TRUE` but failing to include a `match_year`
-will return an error.
+- `match_year` takes an integer year argument. Required if `use_as_trend` is
+`TRUE`, otherwise defults to `NA`.
 
 - `start_continuity` is used to specify whether data should be made continuous
 at its beginning. Takes a boolean; defaults to `TRUE`.
@@ -262,11 +268,21 @@ percent breakdowns to disaggregate your dataset. The file must be named
 `[filename]-breakdowns.csv`, and it must include data at the most disaggregate
 CEDS level.
 
+- `interpolation_method` defines how to treat missing values in the data. Must
+be one of the following:
+** `linear` (default)
+** `match_to_default` -- fills in missing values based on the trend of the
+default activity data
+** `match_to_trend` -- fills in missing values based on a trend provided by the
+user; if specified, the parameter `matching_file_name` must be present
+
+- `matching_file_name` is the name of a file containing values to be used as a
+trend for interpolating missing values from the data. Columns outside of the
+years specified by `start_year` and `end_year` will be ignored. Defaults to `NA`.
+
 === Operations
 
-Some notes on the major functions of the user data processing system.
-For detailed or step-by-step descriptions of the operations, please see
-commented code.
+This section details some of the major functions of the user data processing system.
 
 ==== Mapping
 Occurs during pre-processing of data. This section uses user-specified *-mapping.xlsx files
