@@ -140,16 +140,26 @@ of ways. This section outlines how to include supplemental combustion activity d
 in a run of CEDS.
 
 === Formatting the Data
-Every supplemental dataset requires the addition of three files:
+Every supplemental dataset is required to be in a .csv format and must be
+accompanied by a corresponding instructions file. Additionally, a mapping (.xlsx)
+file is required for any dataset that is not already in the standard CEDS format.
 
-1. a mapping file (.xlsx)
-2. an instructions file (.csv)
-3. the dataset itself (.csv)
+These files are tied together by their root filename, with the non-data files
+specified by an extension of `-instructions.csv` or `-mapping.xlsx`. All files
+must be saved to the folder `input/extension/user-defined-energy` in order to be
+included. For example, your `extension` directory might look like this:
+```
+input/
+├── extension/
+│   ├── user-defined-energy/
+│   │   ├── mydata.csv
+│   │   ├── mydata-instructions.csv
+│   │   ├── mydata-mapping.xlsx
+│   │   ├── USA_historical_coal.csv
+│   │   └── USA_historical_coal-instructions.csv
+... ...
+```
 
-These files are tied together by naming convention; for example, if the dataset
-is `MYDATA.csv`, my other two files *must* be titled `MYDATA-instructions.csv` and `MYDATA-mapping.xlsx`.
-
-These three files must be saved to the folder `input/extension/user-defined-energy`.
 If the files are formatted correctly, they need only be placed in this folder,
 and CEDS will automatically identify and process the data.
 
@@ -157,13 +167,19 @@ Below is a detailed guide to creating and formatting these files.
 
 ==== The Data File: [filename].csv
 
-The data file is expected in wide form.
-Column headers should give information on country, sector, and fuel
-depending on the level of specificity. The activity data itself should have year or
-Xyear headers (e.g. `1950`, `1951` or `X1950`, `X1951`). At least one country,
-fuel, and year are required.
+The data file is expected in wide form. There must be exactly one column giving
+information on the country, and at least one column giving the fuel type.
+Additionally, one or two columns are allowed for specifying sector depending on
+the level of specificity. The activity data itself should have year or
+Xyear headers (e.g. `1950`, `1951` or `X1950`, `X1951`).
 
-This format of data can be found across the CEDS system for reference.
+A dataframe in CEDS format with all allowed columns might look like this:
+[width="75%"]
+|=======
+|iso|agg_fuel|CEDS_fuel|agg_sector|CEDS_sector|X1970|...
+|deu|coal|coal_coke|1A1_Energy-transformation|1A1a_Electricity-public|1150.79|...
+|=======
+
 
 ==== The Mapping File: [filename]-mapping.xlsx
 
@@ -209,6 +225,10 @@ The raw data corresponding to this example could look something like this:
 |usa|heat_production|oil     |124.8|...
 |=======
 
+In the case that your data cannot be easily mapped, you can make use of the
+parameter `preprocessing_script` described in section 3.2 below. If no mapping
+file is included, it is assumed the data is already correctly mapped.
+
 
 ==== The Instructions File: [filename]-instructions.csv
 
@@ -228,7 +248,9 @@ corresponding data file:
 |=======
 
 This example shows all of the necessary columns for reading in data with CEDS_fuel
-and CEDS_sector specificity. CEDS provides several options (listed in Section 3.2
+and CEDS_sector specificity. To include all sectors, simply leave that column
+out of the instructions file, or alternatively provide the sector name `all`.
+CEDS provides several options (listed in Section 3.2
 below) for specifying how to integrate the supplemental data into the default data.
 
 TIP: These instructions must be in CEDS ID form because they specify
@@ -280,18 +302,25 @@ user; if specified, the parameter `matching_file_name` must be present
 trend for interpolating missing values from the data. Columns outside of the
 years specified by `start_year` and `end_year` will be ignored. Defaults to `NA`.
 
+- `preprocessing_script` is the name of an R script to be run before attempting
+to map or load the data associated with this instruction. Expects a file path
+relative to the `user-defined-energy` directory.
+
 === Operations
 
 This section details some of the major functions of the user data processing system.
 
 ==== Mapping
-Occurs during pre-processing of data. This section uses user-specified *-mapping.xlsx files
-to bring data into CEDS form.
+Occurs during pre-processing of data, but after running any user pre-processing
+script. This section uses user-specified *-mapping.xlsx files to bring data into
+CEDS form. Any data at the detail level of CEDS_fuel or CEDS_sector will be
+automatically have the aggregate fuel or sector mapped on.
 
 ==== Interpolation
-Interpolation occurs during pre-processing of data. The process fills holes in data that has gaps or that
-has less-than-annual (e.g. every 5 years) data. Interpolation can occur linearly (the default)
-or on a trend specified in the *Interp_instructions* sheet of [filename]-instructions.xlsx.
+Interpolation occurs during pre-processing of data. The process fills holes in
+data that has gaps or that has less-than-annual (e.g. every 5 years) data.
+Interpolation can occur linearly (the default) or on a trend specified in the
+*Interp_instructions* sheet of [filename]-instructions.csv.
 
 ==== Normalization
 Normalization is the process by which data is included in the greater activity
